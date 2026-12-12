@@ -24,5 +24,5 @@ export const chatApi = {
   unreadCount: () => axiosClient.get('/chat/unread-count').then(data),
 
   // People search for "new chat": q must be at least 2 characters. -> PageResponse<UserSummary>
-  searchUsers: (q, params) => axiosClient.get('/chat/users', { params: cleanParams({ q, ...params }) }).then(data),
+  searchUsers: (q, params) => axiosClient.get('/chat/users/search', { params: cleanParams({ q, ...params }) }).then(data),
 }

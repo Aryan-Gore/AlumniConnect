@@ -48,7 +48,9 @@ function formatTime(iso) {
 }
 
 function convName(conv, currentUserId) {
-  if (conv.type === CONVERSATION_TYPE.DEPARTMENT) return conv.departmentName ?? 'Group'
+  if (conv.type === CONVERSATION_TYPE.DEPARTMENT) {
+    return conv.title ?? conv.department?.name ?? conv.departmentName ?? 'Group'
+  }
   if (conv.peer) {
     return conv.peer.id === currentUserId ? 'You' : conv.peer.fullName
   }
@@ -56,7 +58,10 @@ function convName(conv, currentUserId) {
 }
 
 function convAvatar(conv, currentUserId) {
-  if (conv.type === CONVERSATION_TYPE.DEPARTMENT) return { name: conv.departmentName ?? 'G', src: null }
+  if (conv.type === CONVERSATION_TYPE.DEPARTMENT) {
+    const name = conv.title ?? conv.department?.name ?? conv.departmentName ?? 'G'
+    return { name, src: null }
+  }
   if (conv.peer) return { name: conv.peer.fullName, src: conv.peer.profilePhotoUrl }
   return { name: '?', src: null }
 }
@@ -120,7 +125,7 @@ function MessageBubble({ msg, isOwn }) {
         >
           {msg.content}
         </div>
-        <span className="text-xs text-gray-400 px-1">{formatTime(msg.createdAt)}</span>
+        <span className="text-xs text-gray-400 px-1">{formatTime(msg.sentAt ?? msg.createdAt)}</span>
       </div>
     </div>
   )
