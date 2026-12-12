@@ -28,39 +28,39 @@ USE alumniconnect;
 INSERT INTO users (id, email, password_hash, full_name, role, is_active) VALUES
   -- Admin
   (1,  'admin@svvv.edu.in',
-       '$2a$12$LF4cFDC.ER8mwfMRNlflh.07KxEfJmX9IEsQKfQG.b0F7UqfFrWIq',
+       '$2a$10$6rgUgZd7GUV2l2K4kicB1eL0/7PK7CsjYzvfl8F15ukOOYb2EPRDW',
        'Admin SVVV', 'ADMIN', TRUE),
 
   -- Alumni who have claimed their profiles (ACTIVE)
   (2,  'rahul.sharma@gmail.com',
-       '$2a$12$LF4cFDC.ER8mwfMRNlflh.07KxEfJmX9IEsQKfQG.b0F7UqfFrWIq',
+       '$2a$10$6rgUgZd7GUV2l2K4kicB1eL0/7PK7CsjYzvfl8F15ukOOYb2EPRDW',
        'Rahul Sharma', 'ALUMNI', TRUE),
   (3,  'priya.verma@yahoo.com',
-       '$2a$12$LF4cFDC.ER8mwfMRNlflh.07KxEfJmX9IEsQKfQG.b0F7UqfFrWIq',
+       '$2a$10$6rgUgZd7GUV2l2K4kicB1eL0/7PK7CsjYzvfl8F15ukOOYb2EPRDW',
        'Priya Verma', 'ALUMNI', TRUE),
   (4,  'aniket.patil@outlook.com',
-       '$2a$12$LF4cFDC.ER8mwfMRNlflh.07KxEfJmX9IEsQKfQG.b0F7UqfFrWIq',
+       '$2a$10$6rgUgZd7GUV2l2K4kicB1eL0/7PK7CsjYzvfl8F15ukOOYb2EPRDW',
        'Aniket Patil', 'ALUMNI', TRUE),
   (5,  'neha.joshi@gmail.com',
-       '$2a$12$LF4cFDC.ER8mwfMRNlflh.07KxEfJmX9IEsQKfQG.b0F7UqfFrWIq',
+       '$2a$10$6rgUgZd7GUV2l2K4kicB1eL0/7PK7CsjYzvfl8F15ukOOYb2EPRDW',
        'Neha Joshi', 'ALUMNI', TRUE),
   (6,  'vikram.singh@hotmail.com',
-       '$2a$12$LF4cFDC.ER8mwfMRNlflh.07KxEfJmX9IEsQKfQG.b0F7UqfFrWIq',
+       '$2a$10$6rgUgZd7GUV2l2K4kicB1eL0/7PK7CsjYzvfl8F15ukOOYb2EPRDW',
        'Vikram Singh', 'ALUMNI', TRUE),
   -- Alumni who claimed but hasn't fully filled profile
   (7,  'deepika.tiwari@gmail.com',
-       '$2a$12$LF4cFDC.ER8mwfMRNlflh.07KxEfJmX9IEsQKfQG.b0F7UqfFrWIq',
+       '$2a$10$6rgUgZd7GUV2l2K4kicB1eL0/7PK7CsjYzvfl8F15ukOOYb2EPRDW',
        'Deepika Tiwari', 'ALUMNI', TRUE),
 
   -- Students
   (8,  'arjun.meena@svvv.edu.in',
-       '$2a$12$LF4cFDC.ER8mwfMRNlflh.07KxEfJmX9IEsQKfQG.b0F7UqfFrWIq',
+       '$2a$10$6rgUgZd7GUV2l2K4kicB1eL0/7PK7CsjYzvfl8F15ukOOYb2EPRDW',
        'Arjun Meena', 'STUDENT', TRUE),
   (9,  'kavya.patel@svvv.edu.in',
-       '$2a$12$LF4cFDC.ER8mwfMRNlflh.07KxEfJmX9IEsQKfQG.b0F7UqfFrWIq',
+       '$2a$10$6rgUgZd7GUV2l2K4kicB1eL0/7PK7CsjYzvfl8F15ukOOYb2EPRDW',
        'Kavya Patel', 'STUDENT', TRUE),
   (10, 'rohan.dubey@svvv.edu.in',
-       '$2a$12$LF4cFDC.ER8mwfMRNlflh.07KxEfJmX9IEsQKfQG.b0F7UqfFrWIq',
+       '$2a$10$6rgUgZd7GUV2l2K4kicB1eL0/7PK7CsjYzvfl8F15ukOOYb2EPRDW',
        'Rohan Dubey', 'STUDENT', TRUE);
 
 
@@ -577,10 +577,11 @@ INSERT INTO messages (conversation_id, sender_id, content, sent_at) VALUES
   (1, 2, 'Hi Arjun! Good to connect. What topics do you want to start with for DSA prep?', '2024-10-03 11:30:00'),
   (1, 8, 'Hello Rahul bhai! I am currently doing LeetCode medium problems on trees and graphs. Would love to cover system design basics too.', '2024-10-03 12:00:00'),
   (1, 2, 'Perfect. I suggest completing Striver''s SDE sheet first — all the important patterns are there. For system design, start with Alex Xu''s System Design Interview Vol. 1. Let''s plan a call this weekend?', '2024-10-03 12:15:00'),
-  (1, 8, 'Sounds great! Saturday 5pm works for me.', '2024-10-03 12:20:00'),
+  (1, 8, 'Sounds great! Saturday 5pm works for me.', '2024-10-03 12:20:00');
 
 -- Direct conversation: Arjun ↔ Vikram
-(2, 'DIRECT', '6:8');
+INSERT INTO conversations (id, type, direct_key) VALUES
+  (2, 'DIRECT', '6:8');
 
 INSERT INTO conversation_participants (conversation_id, user_id) VALUES
   (2, 6), (2, 8);
