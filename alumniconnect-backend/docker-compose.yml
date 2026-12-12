@@ -26,10 +26,11 @@ services:
       - ./database/demo_data.sql:/docker-entrypoint-initdb.d/02_demo_data.sql:ro
       - mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-palumniconnect_dev"]
-      interval: 5s
+      test: ["CMD", "mysql", "-uroot", "-palumniconnect_dev", "-e", "SELECT 1 FROM alumniconnect.users LIMIT 1"]
+      interval: 10s
       timeout: 5s
-      retries: 10
+      retries: 20
+      start_period: 30s
 
   analytics:
     build: ../alumniconnect-analytics
@@ -38,6 +39,7 @@ services:
 
   backend:
     build: .
+    restart: on-failure
     depends_on:
       mysql:
         condition: service_healthy

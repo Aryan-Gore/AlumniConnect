@@ -65,7 +65,7 @@ export function AlumniDashboard() {
                   <div className="flex-1">
                     <p className="text-sm font-medium text-text-primary">{req.student?.fullName ?? req.studentName}</p>
                     <p className="text-xs text-text-tertiary">
-                      {req.student?.department ?? req.department}
+                      {req.student?.department?.name ?? req.student?.department ?? req.department}
                     </p>
                   </div>
                   <StatusBadge value={req.status} />

@@ -59,7 +59,7 @@ export function AlumniProfileDetailPage() {
               {alumnus.jobTitle} at {alumnus.currentCompany}
             </p>
             <p className="mt-0.5 flex items-center gap-1.5 text-xs text-text-tertiary">
-              <MapPin className="size-3.5" /> {alumnus.location}
+              <MapPin className="size-3.5" /> {alumnus.currentLocation}
             </p>
           </div>
         </div>
@@ -86,7 +86,7 @@ export function AlumniProfileDetailPage() {
           <CardBody className="space-y-2.5 text-sm">
             <Row label="Enrollment number" value={alumnus.enrollmentNumber} mono />
             <Row label="Degree" value={alumnus.degree} />
-            <Row label="Department" value={alumnus.department} />
+            <Row label="Department" value={alumnus.department?.name} />
             <Row label="Batch" value={alumnus.batch} mono />
             <Row label="Graduation year" value={alumnus.graduationYear} mono />
           </CardBody>
@@ -103,7 +103,7 @@ export function AlumniProfileDetailPage() {
             <Row label="Current company" value={alumnus.currentCompany} />
             <Row label="Job title" value={alumnus.jobTitle} />
             <Row label="Industry" value={alumnus.industry} />
-            <Row label="Location" value={alumnus.location} />
+            <Row label="Location" value={alumnus.currentLocation} />
           </CardBody>
         </Card>
 
@@ -112,7 +112,7 @@ export function AlumniProfileDetailPage() {
             <CardTitle>Skills</CardTitle>
           </CardHeader>
           <CardBody className="flex flex-wrap gap-2">
-            {alumnus.skills.map((skill) => (
+            {(alumnus.skills ?? []).map((skill) => (
               <Badge key={skill} variant="accent">
                 {skill}
               </Badge>

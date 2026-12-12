@@ -134,7 +134,7 @@ export function ChatProvider({ children }) {
         const updated = [...prev]
         const conv = { ...updated[idx] }
         conv.lastMessage = event.message
-        conv.updatedAt = event.message.createdAt
+        conv.updatedAt = event.message.sentAt ?? event.message.createdAt
         // Only increment unread if this message is not from the current user
         if (event.message.author?.id !== window.__alumniConnectUserId) {
           conv.unreadCount = (conv.unreadCount ?? 0) + 1

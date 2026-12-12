@@ -21,8 +21,9 @@ export const adminApi = {
   auditLog: (params) => axiosClient.get('/admin/audit-log', { params: cleanParams(params) }).then(data),
 
   // ---- Feed moderation ----
-  // params: { query, page, size } -> PageResponse<Post> (every post, whatever its visibility)
+  // params: { query, before, limit } -> { items: Post[], nextBefore }  (cursor paging; pass nextBefore back as `before`)
   posts: (params) => axiosClient.get('/admin/posts', { params: cleanParams(params) }).then(data),
+  postComments: (postId) => axiosClient.get(`/admin/posts/${postId}/comments`).then(data),
   removePost: (postId) => axiosClient.delete(`/admin/posts/${postId}`).then(() => undefined),
   removeComment: (postId, commentId) =>
     axiosClient.delete(`/admin/posts/${postId}/comments/${commentId}`).then(() => undefined),
@@ -31,7 +32,9 @@ export const adminApi = {
   removeChatMessage: (messageId) => axiosClient.delete(`/admin/chat/messages/${messageId}`).then(() => undefined),
 
   // ---- User management ----
-  // params: { query, role, active, page, size } -> PageResponse<{ id, fullName, email, role, active, profilePhotoUrl, department, alumniId, createdAt }>
+  // params: { query, role, page, size } -> Spring Page { content: [{ id, fullName, email, role, active,
+  // profilePhotoUrl, departmentName, createdAt }], totalPages, number, totalElements }
   users: (params) => axiosClient.get('/admin/users', { params: cleanParams(params) }).then(data),
-  setUserActive: (userId, isActive) => axiosClient.patch(`/admin/users/${userId}/status`, { isActive }).then(data),
+  // The backend field is `active` (not `isActive`) - sending the wrong name made this a silent 400.
+  setUserActive: (userId, active) => axiosClient.patch(`/admin/users/${userId}/status`, { active }).then(data),
 }

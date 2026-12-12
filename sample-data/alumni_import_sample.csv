@@ -1,0 +1,7 @@
+enrollmentNumber,fullName,email,phone,batch,graduationYear,department,institute,company,jobTitle,location
+CSE2019001,Rahul Sharma,rahul.sharma@gmail.com,9876543210,2015,2019,CSE,SVITS,Infosys,Software Engineer,Indore
+CSE2019002,Priya Verma,priya.verma@outlook.com,9123456780,2015,2019,CSE,SVITS,TCS,Senior Developer,Pune
+ECE2018001,Amit Patel,amit.patel@gmail.com,9988776655,2014,2018,ECE,SVITS,Wipro,Embedded Engineer,Bangalore
+ME2017004,Sneha Joshi,sneha.joshi@gmail.com,9012345678,2013,2017,ME,SVITS,Tata Motors,Design Engineer,Pune
+MBA2020010,Karan Mehta,karan.mehta@gmail.com,9898989898,2018,2020,MBA,SVSM,HDFC Bank,Relationship Manager,Mumbai
+BCA2021015,Ritika Anand,ritika.anand@gmail.com,9700000001,2018,2021,BCA,SVITS,Accenture,Analyst,Hyderabad
