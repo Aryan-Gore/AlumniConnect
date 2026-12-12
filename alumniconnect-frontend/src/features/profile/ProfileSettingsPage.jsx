@@ -18,9 +18,9 @@ export function ProfileSettingsPage() {
 // ---------- Alumni ----------
 
 const ALUMNI_DEFAULTS = {
-  enrollmentNumber: '', degree: '', department: '', batch: '',
-  email: '', phone: '', location: '', currentCompany: '', jobTitle: '',
-  industry: '', linkedin: '', github: '', skills: [], summary: '',
+  enrollmentNumber: '', degree: '', department: null, batch: '',
+  email: '', phone: '', currentLocation: '', currentCompany: '', jobTitle: '',
+  industry: '', linkedinUrl: '', githubUrl: '', skills: [], professionalSummary: '',
 }
 
 function AlumniProfileForm() {
@@ -73,7 +73,7 @@ function AlumniProfileForm() {
           <CardBody className="grid gap-4 sm:grid-cols-2">
             <Input label="Enrollment number" value={form.enrollmentNumber} disabled />
             <Input label="Degree" value={form.degree} disabled />
-            <Input label="Department" value={form.department} disabled />
+            <Input label="Department" value={form.department?.name ?? form.department ?? ''} disabled />
             <Input label="Batch" value={form.batch} disabled />
           </CardBody>
         </Card>
@@ -88,16 +88,16 @@ function AlumniProfileForm() {
           <CardBody className="grid gap-4 sm:grid-cols-2">
             <Input label="Email" type="email" value={form.email} onChange={(e) => update('email', e.target.value)} />
             <Input label="Phone" value={form.phone} onChange={(e) => update('phone', e.target.value)} />
-            <Input label="Current location" value={form.location} onChange={(e) => update('location', e.target.value)} />
-            <Input label="Current company" value={form.currentCompany} onChange={(e) => update('currentCompany', e.target.value)} />
-            <Input label="Job title" value={form.jobTitle} onChange={(e) => update('jobTitle', e.target.value)} />
-            <Input label="Industry" value={form.industry} onChange={(e) => update('industry', e.target.value)} />
-            <Input label="LinkedIn URL" value={form.linkedin} onChange={(e) => update('linkedin', e.target.value)} />
-            <Input label="GitHub URL" value={form.github} onChange={(e) => update('github', e.target.value)} />
+            <Input label="Current location" value={form.currentLocation ?? ''} onChange={(e) => update('currentLocation', e.target.value)} />
+            <Input label="Current company" value={form.currentCompany ?? ''} onChange={(e) => update('currentCompany', e.target.value)} />
+            <Input label="Job title" value={form.jobTitle ?? ''} onChange={(e) => update('jobTitle', e.target.value)} />
+            <Input label="Industry" value={form.industry ?? ''} onChange={(e) => update('industry', e.target.value)} />
+            <Input label="LinkedIn URL" value={form.linkedinUrl ?? ''} onChange={(e) => update('linkedinUrl', e.target.value)} />
+            <Input label="GitHub URL" value={form.githubUrl ?? ''} onChange={(e) => update('githubUrl', e.target.value)} />
             <Input
               label="Skills (comma separated)"
               className="sm:col-span-2"
-              value={form.skills.join(', ')}
+              value={(form.skills ?? []).join(', ')}
               onChange={(e) =>
                 update('skills', e.target.value.split(',').map((s) => s.trim()).filter(Boolean))
               }
@@ -106,8 +106,8 @@ function AlumniProfileForm() {
               <label className="text-sm font-medium text-text-secondary">Professional summary</label>
               <textarea
                 rows={3}
-                value={form.summary}
-                onChange={(e) => update('summary', e.target.value)}
+                value={form.professionalSummary ?? ''}
+                onChange={(e) => update('professionalSummary', e.target.value)}
                 className="rounded-md border border-border bg-surface-sunken px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
               />
             </div>
@@ -185,7 +185,7 @@ function StudentProfileForm() {
           </CardHeader>
           <CardBody className="grid gap-4 sm:grid-cols-2">
             <Input label="Enrollment number" value={form.enrollmentNumber} disabled />
-            <Input label="Department" value={form.department} disabled />
+            <Input label="Department" value={form.department?.name ?? form.department ?? ''} disabled />
             <Input label="Batch" value={form.batch} disabled />
           </CardBody>
         </Card>

@@ -61,7 +61,7 @@ function SentRequests() {
                       {req.alumni?.jobTitle ?? req.alumniTitle} · {req.alumni?.currentCompany ?? req.alumniCompany}
                     </p>
                     <p className="mt-2 text-sm text-text-secondary">"{req.message}"</p>
-                    <p className="mt-2 text-xs text-text-tertiary">Sent {formatDate(req.createdAt ?? req.requestedOn)}</p>
+                    <p className="mt-2 text-xs text-text-tertiary">Sent {formatDate(req.requestedAt ?? req.createdAt ?? req.requestedOn)}</p>
                   </div>
                 </div>
                 <StatusBadge value={req.status} />
@@ -112,10 +112,10 @@ function ReceivedRequests() {
                   <div>
                     <p className="font-medium text-text-primary">{req.student?.fullName ?? req.studentName}</p>
                     <p className="text-xs text-text-tertiary">
-                      {req.student?.department ?? req.department}
+                      {req.student?.department?.name ?? req.student?.department ?? req.department}
                     </p>
                     <p className="mt-2 text-sm text-text-secondary">"{req.message}"</p>
-                    <p className="mt-2 text-xs text-text-tertiary">Received {formatDate(req.createdAt ?? req.requestedOn)}</p>
+                    <p className="mt-2 text-xs text-text-tertiary">Received {formatDate(req.requestedAt ?? req.createdAt ?? req.requestedOn)}</p>
                   </div>
                 </div>
 

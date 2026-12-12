@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { MapPin } from 'lucide-react'
-import { Badge, StatusBadge } from '@/components/ui/Badge'
+import { Badge } from '@/components/ui/Badge'
 import { initials } from '@/utils/formatters'
 
 export function AlumniCard({ alumnus }) {
@@ -13,7 +13,11 @@ export function AlumniCard({ alumnus }) {
         <div className="flex size-10 items-center justify-center rounded-full bg-accent-soft font-mono text-sm font-medium text-accent">
           {initials(alumnus.fullName)}
         </div>
-        <StatusBadge value={alumnus.status} />
+        {alumnus.openToMentoring && (
+          <span className="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-medium text-green-700">
+            Open to mentor
+          </span>
+        )}
       </div>
 
       <p className="mt-3 font-display text-base text-text-primary">{alumnus.fullName}</p>
@@ -21,12 +25,12 @@ export function AlumniCard({ alumnus }) {
       <p className="text-sm text-text-tertiary">{alumnus.currentCompany}</p>
 
       <p className="mt-2 font-mono text-[11px] text-text-tertiary">
-        {alumnus.department} · Batch {alumnus.batch}
+        {alumnus.department?.name} · Batch {alumnus.batch}
       </p>
 
       <div className="mt-3 flex items-center gap-1.5 text-xs text-text-tertiary">
         <MapPin className="size-3.5" />
-        {alumnus.location}
+        {alumnus.currentLocation}
       </div>
 
       {alumnus.skills?.length > 0 && (
