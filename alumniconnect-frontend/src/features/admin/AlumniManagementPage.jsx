@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, Mail, Search, ToggleLeft, ToggleRight, UserPlus, Users2 } from 'lucide-react'
+import { Download, Mail, Search, ToggleLeft, ToggleRight, Users2 } from 'lucide-react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -7,37 +7,44 @@ import { Select } from '@/components/ui/Input'
 import { StatusBadge } from '@/components/ui/Badge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { alumniApi } from '@/api/alumniApi'
+import { instituteApi } from '@/api/instituteApi'
+import { apiErrorMessage } from '@/utils/apiError'
 import { initials } from '@/utils/formatters'
 import { cn } from '@/utils/cn'
 import { Spinner } from '@/components/ui/Spinner'
-
-const DEPARTMENTS = [
-  'Computer Science & Engineering',
-  'Electronics & Communication Engineering',
-  'Mechanical Engineering',
-  'Civil Engineering',
-  'Information Technology',
-]
 
 export function AlumniManagementPage() {
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
-  const [department, setDepartment] = useState('')
+  const [departmentId, setDepartmentId] = useState('')
+  const [departments, setDepartments] = useState([])
+  const [error, setError] = useState('')
+  const [exporting, setExporting] = useState(false)
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
+  const [total, setTotal] = useState(0)
+
+  // Real departments from the backend (the filter needs a departmentId, not a name).
+  useEffect(() => {
+    instituteApi.list()
+      .then((list) => setDepartments((list ?? []).flatMap((i) => i.departments.map((d) => ({ id: d.id, name: `${d.name} (${i.code ?? i.name})` })))))
+      .catch(() => setDepartments([]))
+  }, [])
 
   useEffect(() => {
     setLoading(true)
-    alumniApi.adminList({ query: query || undefined, department: department || undefined, status: status || undefined, page, size: 25 })
+    setError('')
+    alumniApi.adminList({ query: query || undefined, departmentId: departmentId || undefined, status: status || undefined, page, size: 25 })
       .then((res) => {
-        setRecords(res?.items ?? res ?? [])
+        setRecords(res?.items ?? [])
         setTotalPages(res?.totalPages ?? 1)
+        setTotal(res?.totalElements ?? 0)
       })
-      .catch(() => setRecords([]))
+      .catch((e) => { setRecords([]); setError(apiErrorMessage(e, 'Could not load alumni records.')) })
       .finally(() => setLoading(false))
-  }, [query, department, status, page])
+  }, [query, departmentId, status, page])
 
   // Debounce query changes to avoid excessive API calls
   const [debouncedQuery, setDebouncedQuery] = useState('')
@@ -47,26 +54,49 @@ export function AlumniManagementPage() {
   }, [debouncedQuery])
 
   async function invite(id) {
-    await alumniApi.adminInviteToClaim(id).catch(() => {})
-    setRecords((prev) => prev.map((a) => a.id === id ? { ...a, status: 'INVITED' } : a))
+    try {
+      const updated = await alumniApi.adminInviteToClaim(id)
+      setRecords((prev) => prev.map((a) => a.id === id ? { ...a, ...updated } : a))
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Could not send the invitation.'))
+    }
   }
 
   async function toggleActive(alum) {
-    const next = alum.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
-    await alumniApi.adminSetActive(alum.id, next === 'ACTIVE').catch(() => {})
-    setRecords((prev) => prev.map((a) => a.id === alum.id ? { ...a, status: next } : a))
+    const isActive = alum.status === 'ACTIVE' || alum.active === true
+    const next = isActive ? 'INACTIVE' : 'ACTIVE'
+    try {
+      const updated = await alumniApi.adminSetActive(alum.id, next === 'ACTIVE')
+      setRecords((prev) => prev.map((a) => a.id === alum.id ? { ...a, ...updated } : a))
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Could not change that record.'))
+    }
+  }
+
+  async function exportCsv() {
+    setExporting(true)
+    try {
+      const blob = await alumniApi.adminExport({ departmentId: departmentId || undefined, status: status || undefined })
+      const url = URL.createObjectURL(new Blob([blob], { type: 'text/csv' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'alumni-export.csv'
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Export failed.'))
+    } finally {
+      setExporting(false)
+    }
   }
 
   return (
     <div>
       <PageHeader
         title="Alumni records"
-        description={`${records.length.toLocaleString()} records loaded.`}
+        description={`${total.toLocaleString()} records match.`}
         action={
-          <div className="flex gap-2">
-            <Button variant="secondary" leftIcon={<Download className="size-4" />}>Export</Button>
-            <Button leftIcon={<UserPlus className="size-4" />}>Add alumni</Button>
-          </div>
+          <Button variant="secondary" leftIcon={<Download className="size-4" />} isLoading={exporting} onClick={exportCsv}>Export CSV</Button>
         }
       />
 
@@ -80,9 +110,9 @@ export function AlumniManagementPage() {
             className="h-10 w-full rounded-md border border-border bg-surface-sunken pl-9 pr-3 text-sm text-text-primary placeholder:text-text-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           />
         </div>
-        <Select value={department} onChange={(e) => { setDepartment(e.target.value); setPage(0) }} className="sm:w-52">
+        <Select value={departmentId} onChange={(e) => { setDepartmentId(e.target.value); setPage(0) }} className="sm:w-64">
           <option value="">All departments</option>
-          {DEPARTMENTS.map((d) => <option key={d} value={d}>{d}</option>)}
+          {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </Select>
         <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(0) }} className="sm:w-44">
           <option value="">All statuses</option>
@@ -91,6 +121,8 @@ export function AlumniManagementPage() {
           ))}
         </Select>
       </div>
+
+      {error && <p role="alert" className="mb-4 rounded-md border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
 
       {loading ? (
         <div className="flex justify-center py-16"><Spinner /></div>
@@ -123,7 +155,7 @@ export function AlumniManagementPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-3.5 text-text-secondary">{alum.department}</td>
+                    <td className="px-5 py-3.5 text-text-secondary">{alum.department?.name ?? alum.department}</td>
                     <td className="px-5 py-3.5 font-mono text-xs text-text-secondary">{alum.batch}</td>
                     <td className="px-5 py-3.5"><StatusBadge value={alum.status} /></td>
                     <td className="px-5 py-3.5">
