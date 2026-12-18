@@ -129,7 +129,7 @@ export function ClaimProfilePage() {
               </p>
               <p className="font-display text-lg text-text-primary">{matchedRecord.fullName}</p>
               <p className="mt-1 font-mono text-xs text-text-tertiary">
-                {matchedRecord.enrollmentNumber} · {matchedRecord.department} · Batch {matchedRecord.graduationYear}
+                {matchedRecord.enrollmentNumber} · {matchedRecord.department?.name ?? matchedRecord.department} · Batch {matchedRecord.graduationYear}
               </p>
             </CardBody>
           </Card>
