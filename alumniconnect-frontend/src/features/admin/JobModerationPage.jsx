@@ -8,23 +8,32 @@ import { StatusBadge } from '@/components/ui/Badge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { jobsApi } from '@/api/jobsApi'
 import { formatDate } from '@/utils/formatters'
+import { apiErrorMessage } from '@/utils/apiError'
 import { Spinner } from '@/components/ui/Spinner'
 
 export function JobModerationPage() {
   const [jobs, setJobs] = useState([])
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('')
+  const [error, setError] = useState('')
 
   useEffect(() => {
+    setLoading(true)
+    setError('')
     jobsApi.adminModerationQueue(statusFilter ? { status: statusFilter } : {})
-      .then((data) => setJobs(data?.items ?? data ?? []))
-      .catch(() => setJobs([]))
+      .then((data) => setJobs(Array.isArray(data) ? data : data?.items ?? []))
+      .catch((e) => { setJobs([]); setError(apiErrorMessage(e, 'Could not load job listings.')) })
       .finally(() => setLoading(false))
   }, [statusFilter])
 
   async function setJobStatus(id, status) {
-    await jobsApi.adminSetStatus(id, status).catch(() => {})
-    setJobs((prev) => prev.map((j) => j.id === id ? { ...j, status } : j))
+    setError('')
+    try {
+      const updated = await jobsApi.adminSetStatus(id, status)
+      setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, ...updated } : j)))
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Could not update that listing.'))
+    }
   }
 
   const filtered = jobs
@@ -44,6 +53,8 @@ export function JobModerationPage() {
           </Select>
         }
       />
+
+      {error && <p role="alert" className="mb-4 rounded-md border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
 
       {loading ? (
         <div className="flex justify-center py-16"><Spinner /></div>
@@ -70,10 +81,10 @@ export function JobModerationPage() {
                       <p className="text-xs text-text-tertiary">{job.company}</p>
                     </td>
                     <td className="px-5 py-3.5 text-text-secondary">
-                      {job.author?.fullName ?? job.postedBy}
+                      {job.postedBy?.fullName ?? '—'}
                     </td>
                     <td className="px-5 py-3.5 font-mono text-xs text-text-secondary">
-                      {formatDate(job.createdAt ?? job.postedOn)}
+                      {formatDate(job.postedAt)}
                     </td>
                     <td className="px-5 py-3.5"><StatusBadge value={job.status} /></td>
                     <td className="px-5 py-3.5">

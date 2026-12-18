@@ -117,7 +117,7 @@ export function JobsPage() {
                   <div>
                     <p className="font-medium text-text-primary">{job.title}</p>
                     <p className="text-xs text-text-tertiary">
-                      {job.company} · Posted {formatDate(job.createdAt ?? job.postedOn)}
+                      {job.company} · Posted {formatDate(job.postedAt ?? job.createdAt)}
                     </p>
                   </div>
                   <StatusBadge value={job.status} />

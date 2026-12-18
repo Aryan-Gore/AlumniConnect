@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, Mail, Search, ToggleLeft, ToggleRight, Users2 } from 'lucide-react'
+import { Download, Mail, Search, ToggleLeft, ToggleRight, UserPlus, Users2 } from 'lucide-react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -12,6 +12,7 @@ import { apiErrorMessage } from '@/utils/apiError'
 import { initials } from '@/utils/formatters'
 import { cn } from '@/utils/cn'
 import { Spinner } from '@/components/ui/Spinner'
+import { AddAlumniModal } from './AddAlumniModal'
 
 export function AlumniManagementPage() {
   const [records, setRecords] = useState([])
@@ -25,6 +26,8 @@ export function AlumniManagementPage() {
   const [page, setPage] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
   const [total, setTotal] = useState(0)
+  const [adding, setAdding] = useState(false)
+  const [notice, setNotice] = useState('')
 
   // Real departments from the backend (the filter needs a departmentId, not a name).
   useEffect(() => {
@@ -96,7 +99,10 @@ export function AlumniManagementPage() {
         title="Alumni records"
         description={`${total.toLocaleString()} records match.`}
         action={
-          <Button variant="secondary" leftIcon={<Download className="size-4" />} isLoading={exporting} onClick={exportCsv}>Export CSV</Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" leftIcon={<Download className="size-4" />} isLoading={exporting} onClick={exportCsv}>Export CSV</Button>
+            <Button leftIcon={<UserPlus className="size-4" />} onClick={() => setAdding(true)}>Add alumni</Button>
+          </div>
         }
       />
 
@@ -122,6 +128,7 @@ export function AlumniManagementPage() {
         </Select>
       </div>
 
+      {notice && <p role="status" className="mb-4 rounded-md border border-success/30 bg-success-soft px-4 py-3 text-sm text-success">{notice}</p>}
       {error && <p role="alert" className="mb-4 rounded-md border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
 
       {loading ? (
@@ -197,6 +204,16 @@ export function AlumniManagementPage() {
           <Button variant="secondary" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage((p) => p + 1)}>Next</Button>
         </div>
       )}
+      <AddAlumniModal
+        open={adding}
+        onClose={() => setAdding(false)}
+        departments={departments}
+        onCreated={(created) => {
+          setNotice(`${created.fullName} was added. They can now claim their profile.`)
+          setRecords((prev) => [created, ...prev])
+          setTotal((n) => n + 1)
+        }}
+      />
     </div>
   )
 }
