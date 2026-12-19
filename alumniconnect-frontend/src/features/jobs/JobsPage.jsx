@@ -29,7 +29,7 @@ export function JobsPage() {
 
   async function apply(id) {
     await jobsApi.apply(id).catch(() => {})
-    setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, appliedByViewer: true } : j)))
+    setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, hasAppliedByViewer: true } : j)))
   }
 
   const browseable = jobs
@@ -85,18 +85,18 @@ export function JobsPage() {
                       <MapPin className="size-3" /> {job.location}
                     </span>
                   )}
-                  {job.author && <span>via {job.author.fullName}</span>}
+                  {job.postedBy && <span>via {job.postedBy.fullName}</span>}
                 </div>
               </CardBody>
               <CardFooter className="justify-end">
                 <Button
                   size="sm"
-                  variant={job.appliedByViewer ? 'secondary' : 'primary'}
-                  leftIcon={job.appliedByViewer ? <Check className="size-3.5" /> : null}
-                  disabled={job.appliedByViewer}
+                  variant={job.hasAppliedByViewer ? 'secondary' : 'primary'}
+                  leftIcon={job.hasAppliedByViewer ? <Check className="size-3.5" /> : null}
+                  disabled={job.hasAppliedByViewer}
                   onClick={() => apply(job.id)}
                 >
-                  {job.appliedByViewer ? 'Applied' : 'Apply'}
+                  {job.hasAppliedByViewer ? 'Applied' : 'Apply'}
                 </Button>
               </CardFooter>
             </Card>
