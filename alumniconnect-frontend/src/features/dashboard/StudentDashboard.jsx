@@ -34,7 +34,7 @@ export function StudentDashboard() {
     ]).then(([alumniResult, events, jobs, myRequests, notes]) => {
       setFeaturedAlumni((alumniResult?.items ?? alumniResult ?? []).slice(0, 3))
       setUpcomingEvents((events ?? []).slice(0, 3))
-      setAvailableJobs((jobs ?? []).filter((j) => !j.appliedByViewer).slice(0, 3))
+      setAvailableJobs((jobs ?? []).filter((j) => !j.hasAppliedByViewer).slice(0, 3))
       const reqs = myRequests ?? []
       setMentorshipCounts({
         active: reqs.filter((r) => r.status === 'ACCEPTED').length,
@@ -146,7 +146,7 @@ export function StudentDashboard() {
                 <div key={job.id}>
                   <p className="text-sm font-medium text-text-primary">{job.title}</p>
                   <p className="text-xs text-text-tertiary">
-                    {job.company}{job.author ? ` · via ${job.author.fullName}` : ''}
+                    {job.company}{job.postedBy ? ` · via ${job.postedBy.fullName}` : ''}
                   </p>
                 </div>
               ))
