@@ -136,7 +136,7 @@ export function ChatProvider({ children }) {
         conv.lastMessage = event.message
         conv.updatedAt = event.message.sentAt ?? event.message.createdAt
         // Only increment unread if this message is not from the current user
-        if (event.message.author?.id !== window.__alumniConnectUserId) {
+        if (event.message.sender?.id !== window.__alumniConnectUserId) {
           conv.unreadCount = (conv.unreadCount ?? 0) + 1
         }
         updated[idx] = conv
@@ -147,16 +147,8 @@ export function ChatProvider({ children }) {
       // Recompute total
       setUnreadTotal((prev) => prev + 1)
     } else if (event.type === 'READ') {
-      setConversations((prev) =>
-        prev.map((c) =>
-          c.id === event.conversationId ? { ...c, unreadCount: 0 } : c
-        )
-      )
-      // Recalculate total from scratch to stay accurate
-      setConversations((prev) => {
-        setUnreadTotal(prev.reduce((s, c) => s + (c.unreadCount ?? 0), 0))
-        return prev
-      })
+      // The other person read our messages: refresh so the ticks turn to "seen".
+      loadConversations()
     }
   }, [loadConversations])
 

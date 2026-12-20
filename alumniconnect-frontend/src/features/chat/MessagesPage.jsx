@@ -77,20 +77,20 @@ function ConversationItem({ conv, active, currentUserId, onClick }) {
   return (
     <button
       onClick={onClick}
-      className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50 dark:hover:bg-gray-800 ${
-        active ? 'bg-blue-50 dark:bg-blue-900/30' : ''
+      className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-raised ${
+        active ? 'bg-blue-50' : ''
       }`}
     >
       <Avatar src={av.src} name={av.name} size="md" />
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <span className={`text-sm truncate ${unread > 0 ? 'font-semibold text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-300'}`}>
+          <span className={`text-sm truncate ${unread > 0 ? 'font-semibold text-text-primary' : 'text-text-primary'}`}>
             {name}
           </span>
-          <span className="text-xs text-gray-400 shrink-0">{formatTime(conv.updatedAt)}</span>
+          <span className="text-xs text-text-tertiary shrink-0">{formatTime(conv.updatedAt)}</span>
         </div>
         <div className="flex items-center justify-between gap-2 mt-0.5">
-          <span className={`text-xs truncate ${unread > 0 ? 'text-gray-700 dark:text-gray-200' : 'text-gray-400'}`}>
+          <span className={`text-xs truncate ${unread > 0 ? 'text-text-primary' : 'text-text-tertiary'}`}>
             {lastText || <span className="italic">No messages yet</span>}
           </span>
           {unread > 0 && (
@@ -106,26 +106,46 @@ function ConversationItem({ conv, active, currentUserId, onClick }) {
 
 // ─── MessageBubble ────────────────────────────────────────────────────────────
 
-function MessageBubble({ msg, isOwn }) {
+function Ticks({ msg, seen }) {
+  if (msg._pending) {
+    return (
+      <svg className="size-3.5 text-text-tertiary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-label="Sending">
+        <circle cx="12" cy="12" r="9" /><path strokeLinecap="round" d="M12 7v5l3 2" />
+      </svg>
+    )
+  }
+  const color = seen ? 'text-sky-500' : 'text-text-tertiary'
+  return (
+    <svg className={`h-3.5 w-4 ${color}`} viewBox="0 0 20 12" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-label={seen ? 'Seen' : 'Sent'}>
+      <path d="M1 6.5l3.5 3.5L11 2" />
+      <path d="M8 8.5l1.5 1.5L16 2" />
+    </svg>
+  )
+}
+
+function MessageBubble({ msg, isOwn, seen }) {
   return (
     <div className={`flex items-end gap-2 ${isOwn ? 'flex-row-reverse' : 'flex-row'}`}>
       {!isOwn && (
-        <Avatar src={msg.author?.profilePhotoUrl} name={msg.author?.fullName ?? '?'} size="sm" />
+        <Avatar src={msg.sender?.profilePhotoUrl} name={msg.sender?.fullName ?? '?'} size="sm" />
       )}
       <div className={`max-w-[70%] ${isOwn ? 'items-end' : 'items-start'} flex flex-col gap-1`}>
         {!isOwn && (
-          <span className="text-xs text-gray-500 ml-1">{msg.author?.fullName}</span>
+          <span className="text-xs text-text-secondary ml-1">{msg.sender?.fullName}</span>
         )}
         <div
           className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed break-words ${
             isOwn
               ? 'bg-blue-600 text-white rounded-br-sm'
-              : 'bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 border border-gray-200 dark:border-gray-600 rounded-bl-sm'
+              : 'bg-surface text-text-primary border border-border rounded-bl-sm'
           }`}
         >
           {msg.content}
         </div>
-        <span className="text-xs text-gray-400 px-1">{formatTime(msg.sentAt ?? msg.createdAt)}</span>
+        <span className="flex items-center gap-1 px-1 text-xs text-text-tertiary">
+          {formatTime(msg.sentAt ?? msg.createdAt)}
+          {isOwn && <Ticks msg={msg} seen={seen} />}
+        </span>
       </div>
     </div>
   )
@@ -163,7 +183,7 @@ function ThreadView({ conversationId }) {
     chatApi
       .messages(conversationId, { limit: 40 })
       .then((res) => {
-        setMessages(res.items ?? [])
+        setMessages([...(res.items ?? [])].reverse())
         setNextBefore(res.nextBefore ?? null)
       })
       .catch(() => setError('Failed to load messages.'))
@@ -212,7 +232,11 @@ function ThreadView({ conversationId }) {
       setMessages((prev) => {
         // avoid duplicates (REST send + STOMP push)
         if (prev.some((m) => m.id === conv.lastMessage.id)) return prev
-        return [...prev, conv.lastMessage]
+        const last = conv.lastMessage
+        if (last.clientId && prev.some((m) => m._pending && m.id === last.clientId)) {
+          return prev.map((m) => (m._pending && m.id === last.clientId ? last : m))
+        }
+        return [...prev, last]
       })
     }
     prevConvRef.current = conv
@@ -225,7 +249,7 @@ function ThreadView({ conversationId }) {
     setLoadingOlder(true)
     try {
       const res = await chatApi.messages(conversationId, { before: nextBefore, limit: 40 })
-      setMessages((prev) => [...(res.items ?? []), ...prev])
+      setMessages((prev) => [...[...(res.items ?? [])].reverse(), ...prev])
       setNextBefore(res.nextBefore ?? null)
     } catch {
       // silently ignore — they can scroll down and try again
@@ -254,21 +278,23 @@ function ThreadView({ conversationId }) {
     setInput('')
 
     // Optimistic bubble
+    const clientId = `tmp-${Date.now()}`
     const optimistic = {
-      id: `tmp-${Date.now()}`,
+      id: clientId,
+      clientId,
       content,
-      createdAt: new Date().toISOString(),
-      author: { id: user?.id, fullName: user?.fullName, profilePhotoUrl: user?.profilePhotoUrl },
+      sentAt: new Date().toISOString(),
+      sender: { id: user?.id, fullName: user?.fullName, profilePhotoUrl: user?.profilePhotoUrl },
       conversationId: Number(conversationId),
       _pending: true,
     }
     setMessages((prev) => [...prev, optimistic])
 
-    const sent = sendMessage(Number(conversationId), content)
+    const sent = sendMessage(Number(conversationId), content, clientId)
     if (!sent) {
       // STOMP not connected — fall back to REST
       try {
-        const msg = await chatApi.send(conversationId, content)
+        const msg = await chatApi.send(conversationId, content, clientId)
         setMessages((prev) => prev.map((m) => (m.id === optimistic.id ? msg : m)))
       } catch {
         setMessages((prev) => prev.filter((m) => m.id !== optimistic.id))
@@ -298,15 +324,15 @@ function ThreadView({ conversationId }) {
   return (
     <div className="flex flex-col h-full">
       {/* header */}
-      <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shrink-0">
+      <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-surface shrink-0">
         {av && <Avatar src={av.src} name={av.name} size="md" />}
-        <span className="font-semibold text-gray-900 dark:text-white">{title}</span>
+        <span className="font-semibold text-text-primary">{title}</span>
       </div>
 
       {/* messages */}
       <div
         ref={containerRef}
-        className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-3 bg-gray-50 dark:bg-gray-950"
+        className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-3 bg-surface-raised"
       >
         {/* sentinel for loading older */}
         <div ref={topRef} className="h-1" />
@@ -324,14 +350,15 @@ function ThreadView({ conversationId }) {
           <div className="flex-1 flex items-center justify-center text-red-500 text-sm">{error}</div>
         ) : messages.length === 0 ? (
           <div className="flex-1 flex items-center justify-center">
-            <p className="text-gray-400 text-sm">No messages yet. Say hello!</p>
+            <p className="text-text-tertiary text-sm">No messages yet. Say hello!</p>
           </div>
         ) : (
           messages.map((msg) => (
             <MessageBubble
               key={msg.id}
               msg={msg}
-              isOwn={msg.author?.id === user?.id}
+              isOwn={msg.sender?.id === user?.id}
+              seen={conv?.peerLastReadMessageId != null && typeof msg.id === 'number' && msg.id <= conv.peerLastReadMessageId}
             />
           ))
         )}
@@ -339,7 +366,7 @@ function ThreadView({ conversationId }) {
       </div>
 
       {/* composer */}
-      <div className="shrink-0 px-4 py-3 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+      <div className="shrink-0 px-4 py-3 border-t border-border bg-surface">
         <div className="flex items-end gap-2">
           <textarea
             rows={1}
@@ -347,7 +374,7 @@ function ThreadView({ conversationId }) {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKey}
             placeholder="Type a message…"
-            className="flex-1 resize-none rounded-2xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 px-4 py-2.5 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 max-h-32 overflow-y-auto"
+            className="flex-1 resize-none rounded-2xl border border-border bg-surface-raised px-4 py-2.5 text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-blue-500 max-h-32 overflow-y-auto"
             style={{ fieldSizing: 'content' }}
           />
           <button
@@ -407,12 +434,12 @@ function NewChatModal({ onClose, onConversationReady }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6"
+        className="w-full max-w-md bg-surface rounded-2xl shadow-xl p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">New conversation</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+          <h2 className="text-lg font-semibold text-text-primary">New conversation</h2>
+          <button onClick={onClose} className="text-text-tertiary hover:text-text-secondary">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -425,7 +452,7 @@ function NewChatModal({ onClose, onConversationReady }) {
           value={query}
           onChange={(e) => handleSearch(e.target.value)}
           placeholder="Search by name or email…"
-          className="w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 px-4 py-2.5 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 mb-3"
+          className="w-full rounded-xl border border-border bg-surface-raised px-4 py-2.5 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-blue-500 mb-3"
         />
 
         {loading && (
@@ -439,20 +466,20 @@ function NewChatModal({ onClose, onConversationReady }) {
             <button
               key={u.id}
               onClick={() => startChat(u)}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 text-left transition-colors"
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-raised text-left transition-colors"
             >
               <Avatar src={u.profilePhotoUrl} name={u.fullName} size="sm" />
               <div>
-                <p className="text-sm font-medium text-gray-900 dark:text-white">{u.fullName}</p>
-                <p className="text-xs text-gray-400">{u.department?.name ?? u.role}</p>
+                <p className="text-sm font-medium text-text-primary">{u.fullName}</p>
+                <p className="text-xs text-text-tertiary">{u.department?.name ?? u.role}</p>
               </div>
             </button>
           ))}
           {!loading && query.length >= 2 && results.length === 0 && (
-            <p className="text-center text-sm text-gray-400 py-4">No users found</p>
+            <p className="text-center text-sm text-text-tertiary py-4">No users found</p>
           )}
           {query.length < 2 && (
-            <p className="text-center text-sm text-gray-400 py-4">Type at least 2 characters to search</p>
+            <p className="text-center text-sm text-text-tertiary py-4">Type at least 2 characters to search</p>
           )}
         </div>
       </div>
@@ -504,12 +531,12 @@ export function MessagesPage() {
   }
 
   return (
-    <div className="flex h-full min-h-0 bg-white dark:bg-gray-900">
+    <div className="flex h-full min-h-0 bg-surface">
       {/* ── left sidebar ───────────────────────────────────────────────────── */}
-      <aside className="w-full max-w-xs shrink-0 flex flex-col border-r border-gray-200 dark:border-gray-700">
+      <aside className="w-full max-w-xs shrink-0 flex flex-col border-r border-border">
         {/* header */}
-        <div className="flex items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-700">
-          <h1 className="text-xl font-bold text-gray-900 dark:text-white">Messages</h1>
+        <div className="flex items-center justify-between px-4 py-4 border-b border-border">
+          <h1 className="text-xl font-bold text-text-primary">Messages</h1>
           <button
             onClick={() => setShowNewChat(true)}
             className="rounded-full w-8 h-8 flex items-center justify-center bg-blue-600 text-white hover:bg-blue-700 transition-colors"
@@ -528,14 +555,14 @@ export function MessagesPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search conversations…"
-            className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-xl border border-border bg-surface-raised px-3 py-2 text-sm text-text-primary placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
         {/* list */}
         <div className="flex-1 overflow-y-auto">
           {filtered.length === 0 ? (
-            <p className="text-center text-sm text-gray-400 py-8 px-4">
+            <p className="text-center text-sm text-text-tertiary py-8 px-4">
               {search ? 'No conversations match.' : 'No conversations yet.'}
             </p>
           ) : (
@@ -559,13 +586,13 @@ export function MessagesPage() {
         ) : (
           <div className="h-full flex items-center justify-center">
             <div className="text-center">
-              <div className="w-16 h-16 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center mx-auto mb-4">
+              <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center mx-auto mb-4">
                 <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
                 </svg>
               </div>
-              <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-1">Your Messages</h3>
-              <p className="text-gray-400 text-sm mb-4">Select a conversation or start a new one.</p>
+              <h3 className="text-lg font-semibold text-text-primary mb-1">Your Messages</h3>
+              <p className="text-text-tertiary text-sm mb-4">Select a conversation or start a new one.</p>
               <button
                 onClick={() => setShowNewChat(true)}
                 className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors"
