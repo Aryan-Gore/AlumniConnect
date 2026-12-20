@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { alumniApi } from '@/api/alumniApi'
 import { studentApi } from '@/api/studentApi'
 import { ROLES } from '@/utils/constants'
+import { apiErrorMessage } from '@/utils/apiError'
 import { Spinner } from '@/components/ui/Spinner'
 
 export function ProfileSettingsPage() {
@@ -44,13 +45,33 @@ function AlumniProfileForm() {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    setSaving(true)
     setError(null)
+    for (const [label, key] of [['LinkedIn URL', 'linkedinUrl'], ['GitHub URL', 'githubUrl']]) {
+      const v = (form[key] ?? '').trim()
+      if (v && !/^https?:\/\/\S+$/i.test(v)) {
+        setError(`${label} must be a full link starting with http:// or https://`)
+        return
+      }
+    }
+    setSaving(true)
     try {
-      await alumniApi.updateOwn(form)
+      // Send only the fields an alumnus may change; the rest of the record is institution-controlled.
+      const payload = {
+        phone: form.phone ?? '',
+        currentLocation: form.currentLocation ?? '',
+        currentCompany: form.currentCompany ?? '',
+        jobTitle: form.jobTitle ?? '',
+        industry: form.industry ?? '',
+        linkedinUrl: (form.linkedinUrl ?? '').trim(),
+        githubUrl: (form.githubUrl ?? '').trim(),
+        skills: form.skills ?? [],
+        professionalSummary: form.professionalSummary ?? '',
+      }
+      const saved = await alumniApi.updateOwn(payload)
+      if (saved && typeof saved === 'object') setForm((f) => ({ ...f, ...saved, skills: saved.skills ?? f.skills }))
       setSavedAt(new Date())
-    } catch {
-      setError('Failed to save. Please try again.')
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Failed to save. Please try again.'))
     } finally {
       setSaving(false)
     }
@@ -86,15 +107,16 @@ function AlumniProfileForm() {
             </span>
           </CardHeader>
           <CardBody className="grid gap-4 sm:grid-cols-2">
-            <Input label="Email" type="email" value={form.email} onChange={(e) => update('email', e.target.value)} />
-            <Input label="Phone" value={form.phone} onChange={(e) => update('phone', e.target.value)} />
-            <Input label="Current location" value={form.currentLocation ?? ''} onChange={(e) => update('currentLocation', e.target.value)} />
-            <Input label="Current company" value={form.currentCompany ?? ''} onChange={(e) => update('currentCompany', e.target.value)} />
-            <Input label="Job title" value={form.jobTitle ?? ''} onChange={(e) => update('jobTitle', e.target.value)} />
-            <Input label="Industry" value={form.industry ?? ''} onChange={(e) => update('industry', e.target.value)} />
-            <Input label="LinkedIn URL" value={form.linkedinUrl ?? ''} onChange={(e) => update('linkedinUrl', e.target.value)} />
-            <Input label="GitHub URL" value={form.githubUrl ?? ''} onChange={(e) => update('githubUrl', e.target.value)} />
+            <Input label="Email" type="email" value={form.email ?? ''} disabled helperText="Your sign-in email can't be changed here." />
+            <Input autoComplete="off" label="Phone" value={form.phone} onChange={(e) => update('phone', e.target.value)} />
+            <Input autoComplete="off" label="Current location" value={form.currentLocation ?? ''} onChange={(e) => update('currentLocation', e.target.value)} />
+            <Input autoComplete="off" label="Current company" value={form.currentCompany ?? ''} onChange={(e) => update('currentCompany', e.target.value)} />
+            <Input autoComplete="off" label="Job title" value={form.jobTitle ?? ''} onChange={(e) => update('jobTitle', e.target.value)} />
+            <Input autoComplete="off" label="Industry" value={form.industry ?? ''} onChange={(e) => update('industry', e.target.value)} />
+            <Input autoComplete="off" label="LinkedIn URL" value={form.linkedinUrl ?? ''} onChange={(e) => update('linkedinUrl', e.target.value)} />
+            <Input autoComplete="off" label="GitHub URL" value={form.githubUrl ?? ''} onChange={(e) => update('githubUrl', e.target.value)} />
             <Input
+              autoComplete="off"
               label="Skills (comma separated)"
               className="sm:col-span-2"
               value={(form.skills ?? []).join(', ')}
@@ -162,8 +184,8 @@ function StudentProfileForm() {
     try {
       await studentApi.updateOwn(form)
       setSavedAt(new Date())
-    } catch {
-      setError('Failed to save. Please try again.')
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Failed to save. Please try again.'))
     } finally {
       setSaving(false)
     }
@@ -200,6 +222,7 @@ function StudentProfileForm() {
           <CardBody className="grid gap-4 sm:grid-cols-2">
             <Input label="Email" type="email" value={form.email} onChange={(e) => update('email', e.target.value)} />
             <Input
+              autoComplete="off"
               label="Skills (comma separated)"
               value={form.skills.join(', ')}
               onChange={(e) =>
