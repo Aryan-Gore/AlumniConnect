@@ -13,7 +13,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { feedApi } from '@/api/feedApi'
 import { useAuth } from '@/hooks/useAuth'
+import { Heart, MessageCircle, Image as ImageIcon, Globe, Trash2, X, Send } from 'lucide-react'
 import { Avatar } from '@/components/ui/Avatar'
+import { assetUrl } from '@/utils/assetUrl'
+import { apiErrorMessage } from '@/utils/apiError'
 import { Spinner } from '@/components/ui/Spinner'
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
@@ -41,27 +44,19 @@ const VISIBILITY_LABELS = {
 
 // ─── CommentSection ───────────────────────────────────────────────────────────
 
-function CommentSection({ postId, commentCount }) {
+function CommentSection({ postId }) {
   const { user } = useAuth()
-  const [comments, setComments] = useState(null) // null = not loaded yet
-  const [loading, setLoading] = useState(false)
+  const [comments, setComments] = useState(null)
   const [input, setInput] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const load = useCallback(async () => {
-    if (loading) return
-    setLoading(true)
-    try {
-      const res = await feedApi.comments(postId)
-      setComments(res ?? [])
-    } catch {
-      setComments([])
-    } finally {
-      setLoading(false)
-    }
-  }, [postId, loading])
-
-  useEffect(() => { load() }, []) // load on first render
+  useEffect(() => {
+    let cancelled = false
+    feedApi.comments(postId)
+      .then((res) => { if (!cancelled) setComments(res ?? []) })
+      .catch(() => { if (!cancelled) setComments([]) })
+    return () => { cancelled = true }
+  }, [postId])
 
   const handleSubmit = async () => {
     const text = input.trim()
@@ -82,59 +77,50 @@ function CommentSection({ postId, commentCount }) {
   }
 
   return (
-    <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-700">
-      {loading && (
-        <div className="flex justify-center py-2">
-          <Spinner size="sm" />
-        </div>
-      )}
+    <div className="border-t border-border-soft px-4 pb-4 pt-3">
+      <div className="flex items-center gap-2">
+        <Avatar src={user?.profilePhotoUrl} name={user?.fullName ?? '?'} size="sm" />
+        <input
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSubmit() } }}
+          placeholder="Add a comment…"
+          className="h-10 flex-1 rounded-full border border-border bg-surface px-4 text-sm text-text-primary placeholder:text-text-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+        />
+        <button
+          onClick={handleSubmit}
+          disabled={!input.trim() || submitting}
+          className="rounded-full p-2 text-accent hover:bg-accent-soft disabled:opacity-40"
+          aria-label="Post comment"
+        >
+          <Send className="size-4" />
+        </button>
+      </div>
 
-      {(comments ?? []).map((c) => (
-        <div key={c.id} className="flex gap-2 mb-2">
-          <Avatar src={c.author?.profilePhotoUrl} name={c.author?.fullName ?? '?'} size="xs" />
-          <div className="flex-1 bg-gray-50 dark:bg-gray-800 rounded-xl px-3 py-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-gray-700 dark:text-gray-200">
-                {c.author?.fullName}
-              </span>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-400">{formatRelative(c.createdAt)}</span>
-                {c.author?.id === user?.id && (
-                  <button
-                    onClick={() => handleDelete(c.id)}
-                    className="text-gray-300 hover:text-red-400 text-xs"
-                    aria-label="Delete comment"
-                  >
-                    ×
-                  </button>
-                )}
+      {comments === null && <div className="flex justify-center py-3"><Spinner size="sm" /></div>}
+
+      <div className="mt-3 flex flex-col gap-3">
+        {(comments ?? []).map((c) => (
+          <div key={c.id} className="flex gap-2">
+            <Avatar src={c.author?.profilePhotoUrl} name={c.author?.fullName ?? '?'} size="sm" />
+            <div className="min-w-0 flex-1 rounded-lg rounded-tl-none bg-surface-raised px-3 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-text-primary">{c.author?.fullName}</span>
+                <span className="flex items-center gap-2 text-xs text-text-tertiary">
+                  {formatRelative(c.createdAt)}
+                  {c.author?.id === user?.id && (
+                    <button onClick={() => handleDelete(c.id)} className="hover:text-danger" aria-label="Delete comment">
+                      <X className="size-3.5" />
+                    </button>
+                  )}
+                </span>
               </div>
+              {c.author?.headline && <p className="truncate text-xs text-text-tertiary">{c.author.headline}</p>}
+              <p className="mt-1 whitespace-pre-wrap text-sm text-text-primary">{c.content}</p>
             </div>
-            <p className="text-sm text-gray-700 dark:text-gray-300 mt-0.5">{c.content}</p>
           </div>
-        </div>
-      ))}
-
-      {/* composer */}
-      <div className="flex gap-2 mt-2">
-        <Avatar src={user?.profilePhotoUrl} name={user?.fullName ?? '?'} size="xs" />
-        <div className="flex-1 flex gap-2">
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSubmit() } }}
-            placeholder="Write a comment…"
-            className="flex-1 rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 px-3 py-1.5 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <button
-            onClick={handleSubmit}
-            disabled={!input.trim() || submitting}
-            className="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 disabled:opacity-40 transition-colors"
-          >
-            Post
-          </button>
-        </div>
+        ))}
       </div>
     </div>
   )
@@ -142,11 +128,26 @@ function CommentSection({ postId, commentCount }) {
 
 // ─── PostCard ─────────────────────────────────────────────────────────────────
 
+function ActionButton({ active, onClick, icon: Icon, children, activeClass = 'text-accent' }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex flex-1 items-center justify-center gap-2 rounded-md py-2.5 text-sm font-medium transition-colors hover:bg-surface-raised ${
+        active ? activeClass : 'text-text-secondary'
+      }`}
+    >
+      <Icon className="size-[18px]" fill={active ? 'currentColor' : 'none'} />
+      {children}
+    </button>
+  )
+}
+
 function PostCard({ post, currentUserId, onDelete }) {
   const [liked, setLiked] = useState(post.likedByViewer ?? false)
   const [likeCount, setLikeCount] = useState(post.likeCount ?? 0)
   const [showComments, setShowComments] = useState(false)
   const [toggling, setToggling] = useState(false)
+  const image = assetUrl(post.imageUrl)
 
   const handleLike = async () => {
     if (toggling) return
@@ -159,7 +160,6 @@ function PostCard({ post, currentUserId, onDelete }) {
       setLiked(res.liked)
       setLikeCount(res.likeCount)
     } catch {
-      // revert optimistic
       setLiked(wasLiked)
       setLikeCount((c) => c + (wasLiked ? 1 : -1))
     } finally {
@@ -168,84 +168,58 @@ function PostCard({ post, currentUserId, onDelete }) {
   }
 
   return (
-    <article className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-4 shadow-sm">
-      {/* header */}
-      <div className="flex items-start gap-3 mb-3">
-        <Avatar
-          src={post.author?.profilePhotoUrl}
-          name={post.author?.fullName ?? '?'}
-          size="md"
-        />
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-semibold text-gray-900 dark:text-white text-sm">
-              {post.author?.fullName}
-            </span>
-            <span className="text-xs text-gray-400">·</span>
-            <span className="text-xs text-gray-400">{formatRelative(post.createdAt)}</span>
-            {post.visibility !== 'PUBLIC' && (
-              <>
-                <span className="text-xs text-gray-400">·</span>
-                <span className="text-xs text-blue-500">{VISIBILITY_LABELS[post.visibility] ?? post.visibility}</span>
-              </>
+    <article className="overflow-hidden rounded-lg border border-border bg-surface">
+      <div className="flex items-start gap-3 px-4 pt-4">
+        <Avatar src={post.author?.profilePhotoUrl} name={post.author?.fullName ?? '?'} size="lg" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-text-primary">
+            {post.author?.fullName}
+            {post.author?.role && (
+              <span className="ml-2 rounded bg-accent-soft px-1.5 py-0.5 align-middle font-mono text-[10px] font-medium uppercase text-accent">
+                {post.author.role}
+              </span>
             )}
-          </div>
-          {post.author?.jobTitle && (
-            <p className="text-xs text-gray-400 truncate">{post.author.jobTitle}</p>
-          )}
+          </p>
+          {post.author?.headline && <p className="truncate text-xs text-text-secondary">{post.author.headline}</p>}
+          <p className="flex items-center gap-1 text-xs text-text-tertiary">
+            {formatRelative(post.createdAt)} · <Globe className="size-3" />
+            {post.visibility !== 'PUBLIC' && <span>{VISIBILITY_LABELS[post.visibility] ?? post.visibility}</span>}
+          </p>
         </div>
         {post.author?.id === currentUserId && (
-          <button
-            onClick={() => onDelete(post.id)}
-            className="shrink-0 text-gray-300 hover:text-red-400 transition-colors"
-            aria-label="Delete post"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
+          <button onClick={() => onDelete(post.id)} className="rounded-full p-2 text-text-tertiary hover:bg-surface-raised hover:text-danger" aria-label="Delete post">
+            <Trash2 className="size-4" />
           </button>
         )}
       </div>
 
-      {/* body */}
-      <p className="text-sm text-gray-800 dark:text-gray-200 leading-relaxed whitespace-pre-wrap">
-        {post.content}
-      </p>
-
-      {post.imageUrl && (
-        <img
-          src={post.imageUrl}
-          alt="Post attachment"
-          className="mt-3 rounded-xl w-full object-cover max-h-96"
-        />
+      {post.content && (
+        <p className="whitespace-pre-wrap px-4 pt-3 text-sm leading-relaxed text-text-primary">{post.content}</p>
       )}
 
-      {/* actions */}
-      <div className="flex items-center gap-4 mt-3 pt-3 border-t border-gray-100 dark:border-gray-700">
-        <button
-          onClick={handleLike}
-          className={`flex items-center gap-1.5 text-sm transition-colors ${
-            liked ? 'text-red-500' : 'text-gray-400 hover:text-red-400'
-          }`}
-        >
-          <svg className="w-4 h-4" fill={liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
-          </svg>
-          <span>{likeCount > 0 ? likeCount : ''}</span>
-        </button>
+      {image && (
+        <img src={image} alt="Post attachment" loading="lazy" className="mt-3 max-h-[32rem] w-full bg-surface-sunken object-contain" />
+      )}
 
-        <button
-          onClick={() => setShowComments((v) => !v)}
-          className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-blue-500 transition-colors"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12.76c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.076-4.076a1.526 1.526 0 011.037-.443 48.282 48.282 0 005.68-.494c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" />
-          </svg>
-          <span>{post.commentCount > 0 ? post.commentCount : 'Comment'}</span>
-        </button>
+      {(likeCount > 0 || post.commentCount > 0) && (
+        <div className="flex items-center justify-between px-4 pt-3 text-xs text-text-tertiary">
+          <span className="flex items-center gap-1">
+            {likeCount > 0 && (<><Heart className="size-3.5 fill-red-500 text-red-500" /> {likeCount}</>)}
+          </span>
+          {post.commentCount > 0 && (
+            <button onClick={() => setShowComments((v) => !v)} className="hover:underline">
+              {post.commentCount} comment{post.commentCount === 1 ? '' : 's'}
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="mx-2 mt-2 flex border-t border-border-soft py-1">
+        <ActionButton active={liked} onClick={handleLike} icon={Heart} activeClass="text-red-500">Like</ActionButton>
+        <ActionButton active={showComments} onClick={() => setShowComments((v) => !v)} icon={MessageCircle}>Comment</ActionButton>
       </div>
 
-      {showComments && <CommentSection postId={post.id} commentCount={post.commentCount} />}
+      {showComments && <CommentSection postId={post.id} />}
     </article>
   )
 }
@@ -256,92 +230,129 @@ function CreatePostCard({ user, onCreated }) {
   const [open, setOpen] = useState(false)
   const [content, setContent] = useState('')
   const [visibility, setVisibility] = useState('PUBLIC')
+  const [file, setFile] = useState(null)
+  const [preview, setPreview] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
   const textareaRef = useRef(null)
+  const fileRef = useRef(null)
 
-  const handleOpen = () => {
+  const reset = () => {
+    setOpen(false); setContent(''); setVisibility('PUBLIC'); setFile(null); setError(null)
+    if (preview) URL.revokeObjectURL(preview)
+    setPreview(null)
+  }
+
+  const openComposer = () => {
     setOpen(true)
     setTimeout(() => textareaRef.current?.focus(), 50)
   }
 
+  const pickFile = (e) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    if (!f.type.startsWith('image/')) { setError('Please choose an image file.'); return }
+    if (preview) URL.revokeObjectURL(preview)
+    setFile(f)
+    setPreview(URL.createObjectURL(f))
+    setError(null)
+    setOpen(true)
+  }
+
   const handleSubmit = async () => {
     const text = content.trim()
-    if (!text || submitting) return
+    if ((!text && !file) || submitting) return
     setSubmitting(true)
     setError(null)
     try {
-      const post = await feedApi.createPost({ content: text, visibility })
+      let imageUrl
+      if (file) imageUrl = (await feedApi.uploadImage(file)).url
+      const post = await feedApi.createPost({ content: text, visibility, ...(imageUrl ? { imageUrl } : {}) })
       onCreated(post)
-      setContent('')
-      setVisibility('PUBLIC')
-      setOpen(false)
-    } catch {
-      setError('Failed to post. Please try again.')
+      reset()
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Failed to post. Please try again.'))
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-4 shadow-sm">
-      {!open ? (
-        <div className="flex items-center gap-3">
-          <Avatar src={user?.profilePhotoUrl} name={user?.fullName ?? '?'} size="md" />
+    <div className="rounded-lg border border-border bg-surface p-4">
+      <div className="flex items-center gap-3">
+        <Avatar src={user?.profilePhotoUrl} name={user?.fullName ?? '?'} size="lg" />
+        {!open ? (
           <button
-            onClick={handleOpen}
-            className="flex-1 text-left rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 px-4 py-2.5 text-sm text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
+            onClick={openComposer}
+            className="h-12 flex-1 rounded-full border border-border px-5 text-left text-sm font-medium text-text-secondary hover:bg-surface-raised"
           >
-            What's on your mind?
+            Start a post
           </button>
-        </div>
-      ) : (
-        <div>
-          <div className="flex items-start gap-3 mb-3">
-            <Avatar src={user?.profilePhotoUrl} name={user?.fullName ?? '?'} size="md" />
-            <div className="flex-1">
-              <p className="text-sm font-semibold text-gray-900 dark:text-white">{user?.fullName}</p>
-              <select
-                value={visibility}
-                onChange={(e) => setVisibility(e.target.value)}
-                className="mt-1 text-xs text-blue-600 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 rounded-lg px-2 py-0.5 focus:outline-none"
-              >
-                {Object.entries(VISIBILITY_LABELS).map(([v, label]) => (
-                  <option key={v} value={v}>{label}</option>
-                ))}
-              </select>
-            </div>
+        ) : (
+          <div>
+            <p className="text-sm font-semibold text-text-primary">{user?.fullName}</p>
+            <select
+              value={visibility}
+              onChange={(e) => setVisibility(e.target.value)}
+              className="mt-0.5 rounded-md border border-border bg-surface-sunken px-2 py-0.5 text-xs text-text-secondary focus-visible:outline-none"
+            >
+              {Object.entries(VISIBILITY_LABELS).map(([v, label]) => (
+                <option key={v} value={v}>{label}</option>
+              ))}
+            </select>
           </div>
+        )}
+      </div>
 
+      {open && (
+        <div className="mt-3">
           <textarea
             ref={textareaRef}
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="Share something with the community…"
+            placeholder="What do you want to talk about?"
             rows={4}
-            className="w-full rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 px-4 py-3 text-sm text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+            className="w-full resize-none rounded-md border border-border bg-surface-sunken px-4 py-3 text-sm text-text-primary placeholder:text-text-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           />
+          {preview && (
+            <div className="relative mt-3">
+              <img src={preview} alt="Selected" className="max-h-80 w-full rounded-md bg-surface-sunken object-contain" />
+              <button
+                onClick={() => { URL.revokeObjectURL(preview); setPreview(null); setFile(null) }}
+                className="absolute right-2 top-2 rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80"
+                aria-label="Remove photo"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          )}
+          {error && <p className="mt-2 text-xs text-danger">{error}</p>}
+        </div>
+      )}
 
-          {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
-
-          <div className="flex items-center justify-end gap-2 mt-3">
-            <button
-              onClick={() => { setOpen(false); setContent(''); setError(null) }}
-              className="px-4 py-2 rounded-xl text-sm text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-            >
-              Cancel
-            </button>
+      <div className="mt-3 flex items-center justify-between">
+        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={pickFile} />
+        <button
+          onClick={() => fileRef.current?.click()}
+          className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-text-secondary hover:bg-surface-raised"
+        >
+          <ImageIcon className="size-5 text-accent" /> Photo
+        </button>
+        {open && (
+          <div className="flex items-center gap-2">
+            <button onClick={reset} className="rounded-full px-4 py-1.5 text-sm text-text-secondary hover:bg-surface-raised">Cancel</button>
             <button
               onClick={handleSubmit}
-              disabled={!content.trim() || submitting}
-              className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-40 transition-colors flex items-center gap-2"
+              disabled={(!content.trim() && !file) || submitting}
+              className="flex items-center gap-2 rounded-full bg-accent px-5 py-1.5 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-40"
             >
               {submitting && <Spinner size="xs" />}
               Post
             </button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   )
 }
@@ -402,10 +413,10 @@ export function FeedPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6">
+    <div className="max-w-xl mx-auto px-4 py-6">
       {/* title */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+      <div className="mb-4">
+        <h1 className="font-display text-2xl font-medium text-text-primary">
           {authorId ? 'Posts' : departmentId ? 'Department Feed' : 'Feed'}
         </h1>
       </div>
@@ -434,7 +445,7 @@ export function FeedPage() {
         </div>
       ) : posts.length === 0 ? (
         <div className="text-center py-16">
-          <p className="text-gray-400 text-sm">No posts yet. Be the first to share something!</p>
+          <p className="text-text-tertiary text-sm">No posts yet. Be the first to share something!</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -452,7 +463,7 @@ export function FeedPage() {
               <button
                 onClick={() => loadFeed(false)}
                 disabled={loadingMore}
-                className="px-6 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 flex items-center gap-2 transition-colors"
+                className="px-6 py-2 rounded-xl border border-border text-sm text-text-secondary hover:bg-surface-raised disabled:opacity-50 flex items-center gap-2 transition-colors"
               >
                 {loadingMore && <Spinner size="xs" />}
                 Load older posts

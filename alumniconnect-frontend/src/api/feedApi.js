@@ -1,4 +1,4 @@
-import { axiosClient, cleanParams } from './axiosClient'
+import { axiosClient, cleanParams, postFile } from './axiosClient'
 
 const data = (res) => res.data
 
@@ -8,6 +8,8 @@ export const feedApi = {
   feed: (params) => axiosClient.get('/feed', { params: cleanParams(params) }).then(data),
 
   // { content, imageUrl?, visibility: 'PUBLIC' | 'ALUMNI_ONLY' | 'DEPARTMENT' | 'CONNECTIONS' }
+  // Uploads a photo and resolves to { url } to use as the post's imageUrl.
+  uploadImage: (file) => postFile('/files/posts', file),
   createPost: (payload) => axiosClient.post('/posts', payload).then(data),
   getPost: (postId) => axiosClient.get(`/posts/${postId}`).then(data),
   deletePost: (postId) => axiosClient.delete(`/posts/${postId}`).then(() => undefined),
