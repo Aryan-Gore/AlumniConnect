@@ -1,9 +1,14 @@
+import { Link } from 'react-router-dom'
 import { cn } from '@/utils/cn'
 import { formatCount } from '@/utils/formatters'
 
-export function StatCard({ label, value, icon: Icon, trend, className }) {
+export function StatCard({ label, value, icon: Icon, trend, className, to }) {
+  const Wrapper = to ? Link : 'div'
   return (
-    <div className={cn('rounded-lg border border-border bg-surface px-5 py-4', className)}>
+    <Wrapper
+      {...(to ? { to } : {})}
+      className={cn('block rounded-lg border border-border bg-surface px-5 py-4', to && 'transition-all hover:border-accent hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50', className)}
+    >
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium uppercase tracking-wider text-text-tertiary">{label}</span>
         {Icon && <Icon className="size-4 text-accent" aria-hidden />}
@@ -18,6 +23,6 @@ export function StatCard({ label, value, icon: Icon, trend, className }) {
           </span>
         )}
       </div>
-    </div>
+    </Wrapper>
   )
 }

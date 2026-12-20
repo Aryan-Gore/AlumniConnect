@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Download, Mail, Search, ToggleLeft, ToggleRight, UserPlus, Users2 } from 'lucide-react'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Card } from '@/components/ui/Card'
@@ -14,7 +15,11 @@ import { cn } from '@/utils/cn'
 import { Spinner } from '@/components/ui/Spinner'
 import { AddAlumniModal } from './AddAlumniModal'
 
+// "Claimed" and "Unclaimed" on the dashboard each cover two record statuses.
+const STATUS_GROUPS = { CLAIMED_ALL: ['CLAIMED', 'ACTIVE'], UNCLAIMED_ALL: ['IMPORTED', 'INVITED'] }
+
 export function AlumniManagementPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
@@ -22,7 +27,11 @@ export function AlumniManagementPage() {
   const [departments, setDepartments] = useState([])
   const [error, setError] = useState('')
   const [exporting, setExporting] = useState(false)
-  const [status, setStatus] = useState('')
+  const [status, setStatusState] = useState(searchParams.get('status') ?? '')
+  function setStatus(value) {
+    setStatusState(value)
+    setSearchParams(value ? { status: value } : {}, { replace: true })
+  }
   const [page, setPage] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
   const [total, setTotal] = useState(0)
@@ -39,7 +48,15 @@ export function AlumniManagementPage() {
   useEffect(() => {
     setLoading(true)
     setError('')
-    alumniApi.adminList({ query: query || undefined, departmentId: departmentId || undefined, status: status || undefined, page, size: 25 })
+    const group = STATUS_GROUPS[status]
+    const base = { query: query || undefined, departmentId: departmentId || undefined }
+    const request = group
+      ? Promise.all(group.map((st) => alumniApi.adminList({ ...base, status: st, page: 0, size: 100 }))).then((parts) => {
+          const items = parts.flatMap((r) => r?.items ?? []).sort((a, b) => (a.fullName ?? '').localeCompare(b.fullName ?? ''))
+          return { items, totalPages: 1, totalElements: parts.reduce((n, r) => n + (r?.totalElements ?? 0), 0) }
+        })
+      : alumniApi.adminList({ ...base, status: status || undefined, page, size: 25 })
+    request
       .then((res) => {
         setRecords(res?.items ?? [])
         setTotalPages(res?.totalPages ?? 1)
@@ -79,7 +96,7 @@ export function AlumniManagementPage() {
   async function exportCsv() {
     setExporting(true)
     try {
-      const blob = await alumniApi.adminExport({ departmentId: departmentId || undefined, status: status || undefined })
+      const blob = await alumniApi.adminExport({ departmentId: departmentId || undefined, status: STATUS_GROUPS[status] ? undefined : status || undefined })
       const url = URL.createObjectURL(new Blob([blob], { type: 'text/csv' }))
       const link = document.createElement('a')
       link.href = url
@@ -122,6 +139,8 @@ export function AlumniManagementPage() {
         </Select>
         <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(0) }} className="sm:w-44">
           <option value="">All statuses</option>
+          <option value="CLAIMED_ALL">Claimed profiles</option>
+          <option value="UNCLAIMED_ALL">Unclaimed profiles</option>
           {['IMPORTED', 'INVITED', 'CLAIMED', 'ACTIVE', 'INACTIVE'].map((s) => (
             <option key={s} value={s}>{s}</option>
           ))}

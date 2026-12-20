@@ -34,14 +34,14 @@ export function AdminDashboard() {
       <PageHeader title="Admin overview" description="Institution-wide alumni data and engagement, at a glance." />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Total alumni" value={s.totalAlumni} icon={Users} />
-        <StatCard label="Active alumni" value={s.activeAlumni} icon={UserCheck} />
-        <StatCard label="Claimed profiles" value={s.claimedProfiles} icon={UserRoundSearch} />
-        <StatCard label="Unclaimed profiles" value={s.unclaimedProfiles} icon={UserRoundX} />
-        <StatCard label="Upcoming events" value={s.upcomingEvents} icon={CalendarDays} />
+        <StatCard label="Total alumni" value={s.totalAlumni} icon={Users} to="/admin/alumni" />
+        <StatCard label="Active alumni" value={s.activeAlumni} icon={UserCheck} to="/admin/alumni?status=ACTIVE" />
+        <StatCard label="Claimed profiles" value={s.claimedProfiles} icon={UserRoundSearch} to="/admin/alumni?status=CLAIMED_ALL" />
+        <StatCard label="Unclaimed profiles" value={s.unclaimedProfiles} icon={UserRoundX} to="/admin/alumni?status=UNCLAIMED_ALL" />
+        <StatCard label="Upcoming events" value={s.upcomingEvents} icon={CalendarDays} to="/admin/events" />
         <StatCard label="Active mentorships" value={s.activeMentorships} icon={Handshake} />
-        <StatCard label="Published jobs" value={s.publishedJobs} icon={Briefcase} />
-        <StatCard label="Pending job approvals" value={s.pendingJobApprovals} icon={ScrollText} />
+        <StatCard label="Published jobs" value={s.publishedJobs} icon={Briefcase} to="/admin/jobs" />
+        <StatCard label="Pending job approvals" value={s.pendingJobApprovals} icon={ScrollText} to="/admin/jobs" />
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
