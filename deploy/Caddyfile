@@ -1,0 +1,14 @@
+# Caddy gets and renews the HTTPS certificate for {$DOMAIN} by itself.
+# /api (REST, file downloads and the /api/ws chat socket) goes to Spring Boot;
+# everything else is the React app.
+{$DOMAIN} {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		reverse_proxy frontend:80
+	}
+}
