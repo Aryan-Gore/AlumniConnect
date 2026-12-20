@@ -26,5 +26,7 @@ public class ConversationResponse {
     private Long memberCount;
     private MessageResponse lastMessage;
     private long unreadCount;
+    /** DIRECT only: id of the last message the other person has read (drives the sent/seen ticks). */
+    private Long peerLastReadMessageId;
     private Instant updatedAt;
 }

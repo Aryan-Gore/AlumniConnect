@@ -25,6 +25,11 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
             + "where p.conversation.id in :ids and p.user.id <> :me")
     List<Object[]> findPeers(@Param("ids") Collection<Long> ids, @Param("me") Long me);
 
+    /** [conversationId, lastReadMessageId] for the other participants of the given conversations. */
+    @Query("select p.conversation.id, p.lastReadMessageId from ConversationParticipant p "
+            + "where p.conversation.id in :ids and p.user.id <> :me")
+    List<Object[]> findPeerLastRead(@Param("ids") Collection<Long> ids, @Param("me") Long me);
+
     /** [conversationId, participantCount]. */
     @Query("select p.conversation.id, count(p) from ConversationParticipant p "
             + "where p.conversation.id in :ids group by p.conversation.id")
