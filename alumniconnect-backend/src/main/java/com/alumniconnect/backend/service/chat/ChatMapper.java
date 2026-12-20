@@ -68,7 +68,8 @@ public class ChatMapper {
             Conversation conv,
             User peer,
             MessageResponse lastMessage,
-            long unreadCount) {
+            long unreadCount,
+            Long peerLastReadMessageId) {
         UserSummaryResponse peerSummary = userSummaryService.summarize(peer);
         return ConversationResponse.builder()
                 .id(conv.getId())
@@ -80,6 +81,7 @@ public class ChatMapper {
                 .memberCount(2L)
                 .lastMessage(lastMessage)
                 .unreadCount(unreadCount)
+                .peerLastReadMessageId(peerLastReadMessageId)
                 .updatedAt(lastMessage != null ? lastMessage.getSentAt() : conv.getCreatedAt())
                 .build();
     }

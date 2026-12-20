@@ -69,6 +69,15 @@ function GroupCard({ group }) {
   )
 }
 
+// Institutes shown in this order; any others follow alphabetically.
+function instituteRank(name = '') {
+  const n = name.toLowerCase()
+  if (/institute of science\s*$/.test(n)) return 0
+  if (n.includes('technology')) return 1
+  if (n.includes('social')) return 2
+  return 3
+}
+
 export function GroupsPage() {
   const [institutes, setInstitutes] = useState([])
   const [loading, setLoading] = useState(true)
@@ -97,6 +106,11 @@ export function GroupsPage() {
       }),
     }))
     .filter((inst) => inst.groups.length > 0)
+    .sort((a, b) => {
+      const ra = instituteRank(a.institute?.name)
+      const rb = instituteRank(b.institute?.name)
+      return ra - rb || (a.institute?.name ?? '').localeCompare(b.institute?.name ?? '')
+    })
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6">

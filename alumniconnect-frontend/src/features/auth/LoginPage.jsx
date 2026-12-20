@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { LogIn } from 'lucide-react'
+import { Eye, EyeOff, LogIn } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
@@ -15,6 +15,7 @@ export function LoginPage() {
 
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState(null)
+  const [showPassword, setShowPassword] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   function handleChange(event) {
@@ -56,9 +57,10 @@ export function LoginPage() {
               onChange={handleChange}
               placeholder="you@example.edu"
             />
+            <div className="relative">
             <Input
               label="Password"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               name="password"
               autoComplete="current-password"
               required
@@ -66,6 +68,15 @@ export function LoginPage() {
               onChange={handleChange}
               placeholder="••••••••"
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute bottom-2.5 right-3 text-text-tertiary hover:text-text-primary"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            </button>
+            </div>
 
             {error && <p className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
 

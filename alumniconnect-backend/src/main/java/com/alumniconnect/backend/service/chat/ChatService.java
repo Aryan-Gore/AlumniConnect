@@ -113,6 +113,14 @@ public class ChatService {
             }
         }
 
+        // How far the other person has read in each DIRECT conversation
+        Map<Long, Long> peerReadByConv = new HashMap<>();
+        if (!directIds.isEmpty()) {
+            for (Object[] row : participantRepository.findPeerLastRead(directIds, caller.getId())) {
+                if (row[1] != null) peerReadByConv.put((Long) row[0], (Long) row[1]);
+            }
+        }
+
         // Member counts for DEPARTMENT conversations
         Map<Long, Long> memberCountByConv = new HashMap<>();
         if (!deptIds.isEmpty()) {
@@ -143,7 +151,7 @@ public class ChatService {
                 if (peer == null) continue; // conversation has no peer yet (no messages sent)
                 // DIRECT convs appear in inbox only after ≥1 message
                 if (lastMsg == null) continue;
-                responses.add(chatMapper.toDirectResponse(conv, peer, lastMsg, unread));
+                responses.add(chatMapper.toDirectResponse(conv, peer, lastMsg, unread, peerReadByConv.get(convId)));
             } else {
                 Conversation deptConv = deptConvById.getOrDefault(convId, conv);
                 long memberCount = memberCountByConv.getOrDefault(convId, 0L);
@@ -198,7 +206,9 @@ public class ChatService {
         Conversation conv = directCreator.findOrCreate(caller.getId(), target.getId());
         MessageResponse lastMsg = getLastMessageResponse(conv.getId());
         long unread = countUnread(conv.getId(), caller.getId());
-        return chatMapper.toDirectResponse(conv, target, lastMsg, unread);
+        Long peerRead = participantRepository.findByConversationIdAndUserId(conv.getId(), target.getId())
+                .map(ConversationParticipant::getLastReadMessageId).orElse(null);
+        return chatMapper.toDirectResponse(conv, target, lastMsg, unread, peerRead);
     }
 
     // -----------------------------------------------------------------------
