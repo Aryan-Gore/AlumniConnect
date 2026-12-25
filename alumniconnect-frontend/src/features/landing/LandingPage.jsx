@@ -151,8 +151,10 @@ export function LandingPage() {
             ))}
           </nav>
           <div className="flex items-center gap-2">
-            <Button as={Link} to={ROUTES.LOGIN} variant="ghost" size="sm">Sign in</Button>
-            <Button as={Link} to={ROUTES.CLAIM_PROFILE} size="sm" className="hidden sm:inline-flex">Claim profile</Button>
+            <Button as={Link} to={ROUTES.LOGIN} variant="ghost" size="sm" className="whitespace-nowrap">Sign in</Button>
+            <span className="hidden sm:inline-flex">
+              <Button as={Link} to={ROUTES.CLAIM_PROFILE} size="sm" className="whitespace-nowrap">Claim profile</Button>
+            </span>
           </div>
         </div>
       </header>
@@ -160,7 +162,7 @@ export function LandingPage() {
       {/* Hero */}
       <section className="mx-auto grid max-w-6xl items-center gap-14 px-6 py-16 lg:grid-cols-2 lg:py-24">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent-soft px-3 py-1 text-xs font-medium text-accent">
+          <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-accent/30 bg-accent-soft px-3 py-1 text-xs font-medium text-accent">
             <span className="size-1.5 rounded-full bg-accent" /> Shri Vaishnav Vidyapeeth Vishwavidyalaya, Indore
           </p>
           <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
