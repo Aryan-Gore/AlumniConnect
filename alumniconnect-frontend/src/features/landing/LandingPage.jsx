@@ -305,7 +305,16 @@ export function LandingPage() {
           </div>
         </div>
         <div className="border-t border-border-soft px-6 py-5 text-center text-xs text-text-tertiary">
-          © {new Date().getFullYear()} AlumniConnect. Built by Aryan Gore.
+          © {new Date().getFullYear()} AlumniConnect. Made by{' '}
+          <a
+            href="https://aryan-gore.github.io/CodeCraft-Studio/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-accent hover:underline"
+          >
+            CodeCraft Studio
+          </a>
+          .
         </div>
       </footer>
     </div>
