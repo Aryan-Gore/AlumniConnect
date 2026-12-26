@@ -7,6 +7,15 @@ import axios from 'axios'
 // the app ever needs a base URL or an auth header.
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api').replace(/\/+$/, '')
 
+/**
+ * True when the configured API lives on localhost but this page is served from somewhere else
+ * (e.g. a Vercel deployment built without a backend URL). Calling it would only fail, and Chrome
+ * shows a "wants to access other apps and services on this device" prompt, so callers skip it.
+ */
+export const API_UNREACHABLE_FROM_HERE =
+  /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(API_BASE_URL) &&
+  !['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
+
 export const axiosClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
