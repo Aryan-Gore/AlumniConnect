@@ -9,6 +9,7 @@ import { alumniApi } from '@/api/alumniApi'
 import { studentApi } from '@/api/studentApi'
 import { ROLES } from '@/utils/constants'
 import { apiErrorMessage } from '@/utils/apiError'
+import { LinkedInImport } from './LinkedInImport'
 import { Spinner } from '@/components/ui/Spinner'
 
 export function ProfileSettingsPage() {
@@ -98,6 +99,8 @@ function AlumniProfileForm() {
             <Input label="Batch" value={form.batch} disabled />
           </CardBody>
         </Card>
+
+        <LinkedInImport onApply={(found) => setForm((f) => ({ ...f, ...found }))} />
 
         <Card>
           <CardHeader>
